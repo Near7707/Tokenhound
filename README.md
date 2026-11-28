@@ -125,3 +125,7 @@ Group chats are supported. The card row shows the name of the character who is s
 ### 그룹 채팅
 
 그룹 채팅도 지원해요. 캐릭터 카드 줄에는 지금 말하는 캐릭터 이름이 나와요.
+
+## License
+
+[MIT](LICENSE)
