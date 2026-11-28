@@ -446,7 +446,7 @@
 .th-panel-name { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Extensions settings panel: keep SillyTavern's own sizes */
-.th-panel .inline-drawer-content { display: flex; flex-direction: column; gap: 4px; }
+.th-p-body { display: flex; flex-direction: column; gap: 4px; }
 .th-p-hint { opacity: 0.8; }
 .th-p-stages { display: flex; gap: 6px; }
 .th-p-stages input, .th-p-stages select { flex: 1; min-width: 0; }

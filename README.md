@@ -53,7 +53,7 @@ Settings are in **Extensions › Tokenhound**. The ⚙ button in the window has 
 
 - Read-only. Tokenhound doesn't add anything to the prompt, and it doesn't change chats, cards, or other extensions' settings.
 - To read the API usage, it reads a copy of the reply your API sends back to SillyTavern. Nothing is sent anywhere. You can turn this off in the settings.
-- To count side calls, it also looks at the AI requests other extensions send through SillyTavern, and their replies. It only counts tokens and notes which extension made the call. The text isn't saved or sent anywhere. Side calls are still counted when "Read usage reported by the API" is off; they are just estimated from the text instead.
+- To count side calls, it also looks at the AI requests other extensions send through SillyTavern, and their replies. It only counts tokens and notes which extension made the call. The text isn't saved or sent anywhere. Side calls are still counted when "Read usage reported by the API" is off, but then the replies aren't read: sent tokens are estimated from the text, and reply tokens show as "?".
 - The tracking log stores numbers, world info entry names, extension names, the model and connection profile names, and in group chats the name of the speaking character. It doesn't store your messages. It keeps up to 100 chats.
 - By default the log is also saved as small files in your SillyTavern user files (the same folder as Data Bank uploads), so your PC and phone see the same log. Chat files are not touched. Turn off "Share the tracking log between devices" to keep it in this browser only.
 - SillyTavern's Data Maid may list these files (`tokenhound-….json`) as unused. Deleting them only removes the log.
@@ -117,7 +117,7 @@ Group chats are supported. The card row shows the name of the character who is s
 
 - 읽기만 해요. 프롬프트에 아무것도 넣지 않고, 채팅, 캐릭터 카드, 다른 확장 설정도 바꾸지 않아요.
 - API 사용량을 보려고, API가 실리태번에 돌려준 답의 복사본을 읽어요. 아무 데도 보내지 않아요. 설정에서 끌 수 있어요.
-- 따로 부른 AI를 세려고, 다른 확장이 실리태번을 거쳐 보내는 AI 요청과 그 답도 살펴봐요. 토큰 수와 어느 확장이 불렀는지만 기록하고, 글 내용은 저장하거나 어디로 보내지 않아요. "API가 알려 주는 사용량 읽기"를 꺼도 따로 부른 AI는 계속 세요. 이때는 글을 보고 예상치로 세요.
+- 따로 부른 AI를 세려고, 다른 확장이 실리태번을 거쳐 보내는 AI 요청과 그 답도 살펴봐요. 토큰 수와 어느 확장이 불렀는지만 기록하고, 글 내용은 저장하거나 어디로 보내지 않아요. "API가 알려 주는 사용량 읽기"를 꺼도 따로 부른 AI는 계속 세요. 이때는 답을 읽지 않아서, 보낸 토큰은 글을 보고 예상치로 세고 답 토큰은 "?"로 보여요.
 - 추적 일지에는 숫자, 로어북 항목 이름, 확장 이름, 모델과 연결 프로필 이름, 그룹 채팅이면 말하는 캐릭터 이름을 저장해요. 메시지 내용은 저장하지 않아요. 채팅방 100개까지 남아요.
 - 기본으로 실리태번 사용자 파일 폴더(데이터 뱅크 파일이 들어가는 곳)에도 작은 파일로 저장해요. 그래서 PC와 폰에서 같은 기록을 봐요. 채팅 파일은 건드리지 않아요. "추적 일지를 기기끼리 같이 보기"를 끄면 이 브라우저에만 저장해요.
 - 실리태번 데이터 정리 도구(Data Maid)에 이 파일들(`tokenhound-….json`)이 "안 쓰는 파일"로 보일 수 있어요. 지워도 기록만 사라져요.

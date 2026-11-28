@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.28';
+const VERSION = '0.5.29';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -2713,7 +2713,7 @@ function render() {
 
 function panelHtml() {
     const chk = (id, label) => `<label class="checkbox_label" for="${id}"><input type="checkbox" id="${id}"><span>${esc(label)}</span></label>`;
-    return `<div id="th-panel" class="th-panel"><div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b class="th-panel-name">${houndImg(1)}Tokenhound</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content">
+    return `<div id="th-panel" class="th-panel"><div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b class="th-panel-name">${houndImg(1)}Tokenhound</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="th-p-body">
 ${chk('th-p-enabled', t('set_enabled'))}
 <label for="th-p-display">${esc(t('set_display'))}</label>
 <select id="th-p-display" class="text_pole">${displayOptions().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
@@ -2754,7 +2754,7 @@ ${chk('th-p-exmodels', t('exp_models'))}
 ${chk('th-p-sync', t('set_sync'))}
 <small class="th-p-hint">${esc(t('set_sync_hint'))}</small>
 <small class="th-p-hint"><span id="th-p-storage"></span> · ${esc(t('set_version', { v: VERSION }))}</small>
-</div></div></div>`;
+</div></div></div></div>`;
 }
 
 function syncPanel() {
