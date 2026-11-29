@@ -81,6 +81,11 @@
 .th-pose1 .th-lg-f + .th-lg-f { animation: th-wag-b 3s steps(1) infinite; }
 .th-pose2 .th-lg-f + .th-lg-f { animation: th-sniff 1.6s steps(1) infinite; }
 .th-pose3 { animation: th-pant 0.5s steps(1) infinite; }
+.th-pose3 .th-lg-f + .th-lg-f { animation: th-drop 1.5s steps(6) infinite; }
+.th-lg-a, .th-lg-b { display: block; position: relative; }
+.th-lg-b { position: absolute; left: 0; top: 0; visibility: hidden; }
+.th-logo.th-nose .th-lg-a { visibility: hidden; }
+.th-logo.th-nose .th-lg-b { visibility: visible; }
 .th-pose4 .th-lg-f + .th-lg-f { animation: th-zz 2.6s ease-in-out infinite; }
 .th-lg-walk .th-lg-f:first-child { animation: th-step-a 0.4s steps(1) infinite; }
 .th-lg-walk .th-lg-f + .th-lg-f { animation: th-step-b 0.4s steps(1) infinite; }
@@ -88,6 +93,7 @@
 @keyframes th-wag-a { 0% { opacity: 1; } 70% { opacity: 0; } 77% { opacity: 1; } 84% { opacity: 0; } 91% { opacity: 1; } }
 @keyframes th-wag-b { 0% { opacity: 0; } 70% { opacity: 1; } 77% { opacity: 0; } 84% { opacity: 1; } 91% { opacity: 0; } }
 @keyframes th-sniff { 0% { opacity: 1; } 25% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }
+@keyframes th-drop { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--th-cell, 2px), calc(var(--th-cell, 2px) * 5)); opacity: 0; } }
 @keyframes th-pant { 0% { transform: translateY(0); } 50% { transform: translateY(var(--th-cell, 2px)); } }
 @keyframes th-zz { 0% { transform: translateY(calc(var(--th-cell, 2px) * 1.5)); opacity: 0; } 30% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(calc(var(--th-cell, 2px) * -0.5)); opacity: 0; } }
 @keyframes th-step-a { 0% { opacity: 1; } 50% { opacity: 0; } }

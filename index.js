@@ -2,10 +2,10 @@
 // Read-only: it never adds anything to the prompt and never edits chats or cards.
 
 import { STRINGS } from './i18n.js';
-import { houndSvg, houndPartSvg, houseLayersSvg } from './sprites.js';
+import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.29';
+const VERSION = '0.5.30';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -1883,6 +1883,7 @@ function openWindow() {
     render();
     sizeWindow();
     logoWalk(true);
+    logoNose();
     pullLog();
 }
 
@@ -1890,18 +1891,25 @@ function closeWindow() {
     state.open = false;
     clearTimeout(logoTimer);
     logoTimer = null;
+    clearTimeout(noseTimer);
+    noseTimer = null;
     document.getElementById('th-window')?.remove();
 }
 
 // Header hound: walks in place for a moment when the window opens, then idles by mood; a tap makes it hop.
 let logoTimer = null;
 const LOGO_WALK_MS = 2000;
+// Sniffing mood: now and then the header hound stretches its nose out for a moment.
+let noseTimer = null;
+const NOSE_MS = 1500;
 
 function logoHtml(stage, scale) {
     const f = (svg) => `<span class="th-lg-f">${svg}</span>`;
     let pose;
-    if (stage === 2) pose = f(houndSvg(1, scale)) + f(houndPartSvg('sniff', scale));
-    else if (stage === 3) pose = f(houndSvg(3, scale));
+    if (stage === 2) {
+        pose = `<span class="th-lg-a">${f(houndSvg(1, scale)) + f(houndPartSvg('sniff', scale))}</span>`
+            + `<span class="th-lg-b">${f(houndPartSvg('nose', scale)) + f(houndPartSvg('noseMarks', scale))}</span>`;
+    } else if (stage === 3) pose = f(houndPartSvg('pantBody', scale)) + f(houndPartSvg('sweat', scale));
     else if (stage === 4) pose = f(houndPartSvg('sleepBody', scale)) + f(houndPartSvg('sleepZ', scale));
     else pose = f(houndSvg(1, scale)) + f(houndPartSvg('wag', scale));
     const walking = f(houndSvg(1, scale, true)) + f(houndSvg(1, scale));
@@ -1930,6 +1938,25 @@ function logoWalk(first = false) {
         // Every 20-40 s, a short walk again while the window stays open.
         logoTimer = setTimeout(logoWalk, 20000 + Math.random() * 20000);
     }, LOGO_WALK_MS);
+}
+
+function logoNose() {
+    clearTimeout(noseTimer);
+    noseTimer = setTimeout(() => {
+        noseTimer = null;
+        const el = document.querySelector('#th-window .th-logo');
+        if (!el || !state.open) return;
+        const stage = Number(String(el.dataset.key || '1').split(':')[0]);
+        if (stage === 2 && !reducedMotion() && !el.classList.contains('th-walking')) {
+            el.classList.add('th-nose');
+            noseTimer = setTimeout(() => {
+                document.querySelector('#th-window .th-logo')?.classList.remove('th-nose');
+                logoNose();
+            }, NOSE_MS);
+            return;
+        }
+        logoNose();
+    }, 4000 + Math.random() * 2000);
 }
 
 function logoHop(el) {
@@ -2400,9 +2427,10 @@ function walkStep() {
         const speed = stage === 3 ? 1 : 2;
         if (walk.pause > 0) {
             walk.pause--;
-            frame = stage === 2 ? 'sniff' : 'stand';
+            // Sniffing stop: stand and sniff, stretch the nose out in the middle, then stand again.
+            frame = stage === 2 ? (walk.pause >= 5 && walk.pause <= 14 ? 'nose' : 'sniff') : 'stand';
         } else {
-            if (stage === 2 && walk.tick % 45 === 0) walk.pause = 12;
+            if (stage === 2 && walk.tick % 45 === 0) walk.pause = 20;
             const max = Math.max(8, lane.clientWidth - rigSize(walkToy()).w - 8);
             walk.x += walk.dir * speed;
             walk.roll += speed;
@@ -2421,6 +2449,7 @@ function walkStep() {
     if (key !== walk.key) {
         walk.key = key;
         const sprite = frame === 'walk' ? houndSvg(1, dims.scale, true)
+            : frame === 'nose' ? houndNoseSvg(dims.scale)
             : houndSvg(frame === 'sleep' ? 4 : frame === 'pant' ? 3 : frame === 'sniff' ? 2 : 1, dims.scale);
         dog.classList.toggle('th-flip', walk.dir < 0);
         const num = `<span class="th-ring-num${pctClass(stage)}"${toy ? ` style="font-size:${toy.font}px"` : ''}>${label}</span>`;

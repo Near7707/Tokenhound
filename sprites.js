@@ -144,8 +144,39 @@ function buildParts(stages) {
     const sniff = stages[1].map((line, r) => [...line].map((ch, c) => (ch === 'g' && STAND[r][c] === '.' ? 'g' : '.')).join(''));
     const sleepBody = stages[3].map(line => line.replace(/g/g, '.'));
     const sleepZ = stages[3].map(line => line.replace(/[kw]/g, '.'));
-    return { wag, sniff, sleepBody, sleepZ };
+    // Panting body without the sweat drop, and the drop alone, so the drop can fall.
+    const pantBody = stages[2].map((line, r) => (r <= 2 ? line.replace(/g/g, '.') : line));
+    const sweat = stages[2].map((line, r) => (r <= 2 ? line.replace(/[kw]/g, '.') : '.'.repeat(W)));
+    // Sniffing with the nose stretched out at back height (head shape kept), and its sniff marks.
+    const nose = NOSE.slice();
+    const noseMarks = NOSE_MARKS.slice();
+    return { wag, sniff, sleepBody, sleepZ, pantBody, sweat, nose, noseMarks };
 }
+
+const NOSE = [
+    '............................',
+    '..k.........................',
+    '..k.........................',
+    '...k........................',
+    '...k.............kkkk.......',
+    '...k............kwwwwk......',
+    '...kkkkkkkkkkkkkkkwwwwk.....',
+    '..kwwwwkkwwwwkkkkkwkwwwwkk..',
+    '..kwwwkkkkwwwwwkkkwwwwwwwk..',
+    '..kwwwwkkwwwwwwkkkwwwwkkk...',
+    '...kwwwwwwwwwwwwwwk.........',
+    '...kwk.kwk...kwk.kwk........',
+    '...kwk.kwk...kwk.kwk........',
+    '...kwk.kwk...kwk.kwk........',
+    '...kkk.kkk...kkk.kkk........',
+    '............................',
+];
+const NOSE_MARKS = NOSE.map((_, r) => {
+    const marks = { 5: 27, 6: 26, 7: 27, 8: 26, 9: 27 };
+    const row = '.'.repeat(W).split('');
+    if (marks[r] !== undefined) row[marks[r]] = 'g';
+    return row.join('');
+});
 
 const STAGES = build();
 const WALK = buildWalk();
@@ -197,7 +228,7 @@ export function houndSvg(stage = 1, scale = 1, walking = false) {
 
 /**
  * Returns an SVG string of one header-hound part.
- * @param {'wag'|'sniff'|'sleepBody'|'sleepZ'} part
+ * @param {'wag'|'sniff'|'sleepBody'|'sleepZ'|'pantBody'|'sweat'|'nose'|'noseMarks'} part
  * @param {number} scale pixels per grid cell
  */
 export function houndPartSvg(part, scale = 1) {
@@ -210,6 +241,15 @@ export function houndPartSvg(part, scale = 1) {
  * @param {'peek'|'rest'|'sleep'} frame
  * @param {number} scale pixels per grid cell
  */
+/**
+ * Returns an SVG string of the nose-stretched sniffing hound with its sniff marks.
+ * @param {number} scale pixels per grid cell
+ */
+export function houndNoseSvg(scale = 1) {
+    const rows = PARTS.nose.map((line, r) => [...line].map((ch, c) => (ch === '.' ? PARTS.noseMarks[r][c] : ch)).join(''));
+    return draw(`nose:${scale}`, rows, scale);
+}
+
 export function houseSvg(frame = 'rest', scale = 1) {
     const rows = HOUSE[frame] || HOUSE.rest;
     return draw(`h${frame}:${scale}`, rows, scale);
