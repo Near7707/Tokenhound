@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.31';
+const VERSION = '0.5.32';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -275,6 +275,8 @@ let syncWarned = false;
 let pushTimer = null;
 let pushChain = Promise.resolve();
 let lastPull = { chatId: null, at: 0 };
+// Goes up whenever the log is cleared, so server results that started before the clear are dropped.
+let clearGen = 0;
 
 function fileNameFor(chatId) {
     // SillyTavern only allows letters, numbers, '-' and '_' in names, so hash the chat ID.
@@ -335,13 +337,14 @@ async function readIndex() {
     return { v: SERVER_FORMAT, files, clearedAllAt: Number(idx?.clearedAllAt) || 0 };
 }
 
-/** Joins two turn lists by time. This device's copy wins for the same turn. */
+/** Joins two turn lists by time. This device's copy wins for the same turn, unless it is still waiting for a reply the other copy already has. */
 function mergeTurns(local, remote, cutoff) {
     const byT = new Map();
     for (const r of remote || []) if (r && Number.isFinite(r.t)) byT.set(r.t, r);
     for (const r of local || []) {
         if (!r || !Number.isFinite(r.t)) continue;
         const o = byT.get(r.t);
+        if (o && r.awaitingReply && !o.awaitingReply) continue; // the other copy already got its reply (or was given up)
         byT.set(r.t, o?.void && !r.void && !r.out ? { ...r, void: true, awaitingReply: false } : r);
     }
     return [...byT.values()].filter(r => r.t > cutoff).sort((x, y) => x.t - y.t).slice(-settings.logSize);
@@ -368,6 +371,7 @@ async function pullLog(force = false) {
     if (!settings.serverSync || !chatId) return;
     if (!force && lastPull.chatId === chatId && Date.now() - lastPull.at < 3000) return;
     lastPull = { chatId, at: Date.now() };
+    const gen = clearGen;
     try {
         const name = fileNameFor(chatId);
         // Only ask for files the index knows about, so the browser console stays free of 404s.
@@ -378,6 +382,7 @@ async function pullLog(force = false) {
         const merged = mergeTurns(state.chatId === chatId ? state.log : [], remote, cutoff);
         const rSide = Array.isArray(file?.side) ? file.side : [];
         const side = mergeSide(state.chatId === chatId ? state.side : loadSide(chatId), rSide, cutoff);
+        if (gen !== clearGen) return; // cleared while reading: keep it cleared
         adoptMerged(chatId, merged, side);
         if (!sameTurns(merged, mergeTurns([], remote, cutoff)) || !sameTurns(side, mergeSide([], rSide, cutoff))) schedulePush();
     } catch (e) {
@@ -395,6 +400,7 @@ function schedulePush() {
 /** Saves this chat's log to the server, merging with what is there first. */
 async function pushLog(chatId) {
     if (!settings.serverSync || !chatId) return;
+    const gen = clearGen;
     try {
         const name = fileNameFor(chatId);
         // Only ask for files the index knows about, so the browser console stays free of 404s.
@@ -407,7 +413,13 @@ async function pushLog(chatId) {
         const merged = mergeTurns(local, remote, cutoff);
         const side = mergeSide(state.chatId === chatId ? state.side : loadSide(chatId), Array.isArray(file?.side) ? file.side : [], cutoff);
         await serverWrite(name, { v: SERVER_FORMAT, clearedAt: fileCut, turns: merged, side });
-        adoptMerged(chatId, merged, side);
+        if (gen === clearGen) {
+            // Turns and side calls can arrive while the upload is on its way: join them in again, don't drop them.
+            // (They already queued their own push, so the server gets them next time.)
+            const nowLog = state.chatId === chatId ? state.log : loadLog(chatId);
+            const nowSide = state.chatId === chatId ? state.side : loadSide(chatId);
+            adoptMerged(chatId, mergeTurns(nowLog, merged, cutoff), mergeSide(nowSide, side, cutoff));
+        }
         if (!index.files.includes(name)) {
             index.files.push(name);
             while (index.files.length > MAX_CHATS) {
@@ -449,6 +461,7 @@ async function clearServerAll() {
 
 function clearChatLog() {
     clearTimeout(pushTimer);
+    clearGen++;
     const chatId = state.chatId;
     pushChain = pushChain.then(() => clearServerChat(chatId)).catch(() => {});
     if (state.chatId) {
@@ -464,6 +477,7 @@ function clearChatLog() {
 
 function clearAllLogs() {
     clearTimeout(pushTimer);
+    clearGen++;
     pushChain = pushChain.then(() => clearServerAll()).catch(() => {});
     try {
         const keys = [];
@@ -2972,7 +2986,7 @@ async function init() {
 }
 
 // Expose a tiny hook for the test page only.
-export const __test = { state, analyze, cacheDiff, normUsage, pickUsage, mergeUsage, stageOf: (p) => stageOf(p) };
+export const __test = { state, mergeTurns, pushLog, clearChatLog, analyze, cacheDiff, normUsage, pickUsage, mergeUsage, stageOf: (p) => stageOf(p) };
 
 if (typeof jQuery === 'function') {
     jQuery(() => { init(); });
