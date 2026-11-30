@@ -337,17 +337,26 @@
 .th-logmain { flex: 1; min-width: 0; }
 .th-mini { display: flex; width: 72px; height: 8px; border-radius: 3px; overflow: hidden; flex: none; background: color-mix(in srgb, var(--th-fg) 12%, transparent); }
 
-.th-settings { display: flex; flex-direction: column; gap: 8px; }
-.th-check { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.th-settings { display: flex; flex-direction: column; gap: 4px; }
+.th-check { display: flex; align-items: center; gap: 10px; min-height: 28px; cursor: pointer; }
 .th-check input { width: 18px; height: 18px; flex: none; margin: 0; }
-.th-hint { margin-top: -6px; padding-left: 28px; }
-.th-field { display: flex; flex-direction: column; gap: 4px; }
-.th-export { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.th-hint { margin-top: -4px; padding-left: 28px; }
+.th-field { display: flex; flex-direction: column; gap: 3px; }
+/* Mood steps in the quick settings: hound + − value + */
+.th-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.th-stage { display: flex; align-items: center; height: 30px; padding: 0 3px; border: 1px solid var(--th-field-border); border-radius: 6px; background: var(--th-field); min-width: 0; }
+.th-stage > svg { flex: none; }
+.th-step { flex: none; width: 20px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 4px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; opacity: 0.75; }
+#th-window .th-step { background: transparent !important; color: var(--th-fg) !important; }
+#th-window .th-step:active { background: var(--th-btn-press) !important; opacity: 1; }
+.th-stage-v { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) { .th-step { width: 16px; } }
+.th-export { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 .th-export .th-btns { margin-top: 0; }
 .th-select {
     appearance: none;
     -webkit-appearance: none;
-    height: 32px;
+    height: 30px;
     width: 100%;
     padding: 0 34px 0 10px;
     font-size: 14px;

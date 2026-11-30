@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.32';
+const VERSION = '0.5.33';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -1821,6 +1821,28 @@ function exportCsv() {
     }
 }
 
+// Mood steps with -/+ (no keyboard on phones). Exact numbers stay in the extension settings.
+function stageStepsHtml() {
+    const step = (i, d, sign) => `<span class="th-step" role="button" tabindex="0" data-act="stage" data-i="${i}" data-d="${d}" aria-label="${esc(t('stage_' + (i + 2)))} ${sign}5">${sign}</span>`;
+    const cells = [0, 1, 2].map(i => `<div class="th-stage" title="${esc(t('stage_' + (i + 2)))}">${houndSvg(i + 2, 1)}${step(i, -5, '−')}<span class="th-stage-v">${settings.stages[i]}</span>${step(i, 5, '+')}</div>`).join('');
+    return `<div class="th-field"><span>${esc(t('set_stage'))}</span><div class="th-stages">${cells}</div><div class="th-small th-muted">${esc(t('set_stage_step_hint'))}</div></div>`;
+}
+
+/** Moves one mood step to the next multiple of 5, never past its neighbours. */
+function stepStage(i, d) {
+    const st = settings.stages.slice();
+    const lo = i === 0 ? 1 : st[i - 1] + 1;
+    const hi = i === 2 ? 100 : st[i + 1] - 1;
+    const next = d > 0 ? Math.floor(st[i] / 5) * 5 + 5 : Math.ceil(st[i] / 5) * 5 - 5;
+    const v = Math.min(hi, Math.max(lo, next));
+    if (v === st[i]) return;
+    st[i] = v;
+    settings.stages = st;
+    saveSettings();
+    syncPanel();
+    render();
+}
+
 function renderQuickSettings() {
     const check = (id, val, label) => `<label class="th-check"><input type="checkbox" id="${id}"${val ? ' checked' : ''}><span>${esc(label)}</span></label>`;
     return '<div class="th-settings">'
@@ -1837,6 +1859,7 @@ function renderQuickSettings() {
         + check('th-q-usage', settings.readUsage, t('set_usage'))
         + `<div class="th-small th-muted th-hint">${esc(t('set_usage_hint'))}</div>`
         + check('th-q-estimate', settings.showEstimate, t('set_estimate'))
+        + stageStepsHtml()
         + `<label class="th-field"><span>${esc(t('set_theme'))}</span>${selectHtml('th-q-theme', settings.theme, themeOptions())}</label>`
         + `<label class="th-field"><span>${esc(t('set_lang'))}</span>${selectHtml('th-q-lang', settings.lang, langOptions())}</label>`
         + `<div class="th-export"><b>${esc(t('exp_title'))}</b>`
@@ -2070,6 +2093,7 @@ function onWindowClick(e) {
         case 'log': state.view = 'log'; render(); break;
         case 'copy': copySummary(); break;
         case 'export': exportCsv(); break;
+        case 'stage': stepStage(Number(el.dataset.i), Number(el.dataset.d)); break;
         case 'estimate': runEstimate(); break;
         case 'estimate-off': state.estimate = null; render(); break;
     }
