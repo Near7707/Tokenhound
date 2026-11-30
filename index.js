@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.30';
+const VERSION = '0.5.31';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -2381,7 +2381,8 @@ function walkDims() {
         h: 16 * sc,
         toys: {
             nose: { ...d.nose, left: 25 * sc, bottom: 0, dogBottom: 0 }, // rolled ahead by the nose
-            ride: { ...d.ride, left: 0, bottom: 0, dogBottom: d.ride.size - sc }, // the hound balances on top
+            // legs span cells 3..19, so their middle is 11.5 cells: put the donut under the legs
+            ride: { ...d.ride, left: Math.max(0, Math.round(11.5 * sc - d.ride.size / 2)), bottom: 0, dogBottom: d.ride.size - sc }, // the hound balances on top
         },
     };
 }
