@@ -5,13 +5,14 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.34';
+const VERSION = '0.5.35';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
 const MAX_CHATS = 100;
 const SIDE_PREFIX = 'tokenhound:side:';
 const SIDE_MAX = 200; // side calls kept per chat
+const SIDE_PAGE = 10;  // side calls shown per step when a group is opened
 const HISTORY_FULL_AT = 0.8; // below this share of the context, missing messages aren't "pushed out"
 const POS_KEY = 'tokenhound:btnpos';
 const HOUSE_POS_KEY = 'tokenhound:housepos';
@@ -101,6 +102,7 @@ const state = {
     pane: 'chat',         // first screen: 'chat' (chat replies) or 'side' (side calls)
     paneMenu: false,      // pane picker open
     sideOpen: new Set(),  // side-call groups opened (by extension)
+    sideShow: new Map(),  // side-call group -> how many recent calls are shown (10 at first)
     baseHeight: window.innerHeight,
     seq: 0,
 };
@@ -1252,6 +1254,7 @@ function onChatChanged() {
     state.logOpen.clear();
     state.logExpand.clear();
     state.sideOpen.clear();
+    state.sideShow.clear();
     state.paneMenu = false;
     state.estimate = null;
     state.current = null;
@@ -1572,12 +1575,13 @@ function renderSide() {
         html += `<div class="th-logitem"><div class="th-logrow th-click" data-sideopen="${esc(g.key)}" role="button" tabindex="0" aria-expanded="${open}"><div class="th-logmain"><div class="th-logtop"><span class="th-ellipsis th-logtitle${g.key ? '' : ' th-muted'}">${esc(name)}</span>${g.model ? `<span class="th-logtag th-ellipsis">${esc(g.model)}</span>` : ''}</div><div class="th-small th-muted th-ellipsis">${esc(t('side_row', { n: g.n, in: (g.est ? '~' : '') + fmt(g.in), out: (g.est ? '~' : '') + fmt(g.out) }))}</div></div><i class="fa-solid fa-chevron-${open ? 'up' : 'down'} th-chev"></i></div>`;
         if (open) {
             html += '<div class="th-logdetail">';
-            for (const r of g.list.slice(-10).reverse()) {
+            const shown = Math.min(g.list.length, state.sideShow.get(g.key) || SIDE_PAGE);
+            for (const r of g.list.slice(-shown).reverse()) {
                 const time = new Date(r.t).toLocaleString(lang() === 'ko' ? 'ko-KR' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
                 const est = r.est || !Number.isFinite(r.out);
                 html += `<div class="th-subrow"><span class="th-muted th-ellipsis">${esc(time)}${r.model && r.model !== g.model ? ` · ${esc(r.model)}` : ''}</span><span class="th-nowrap">${est ? '~' : ''}${sideNum(r.in)} → ${sideNum(r.out)}${est ? ` <span class="th-sideest">${esc(t('side_est'))}</span>` : ''}</span></div>`;
             }
-            if (g.list.length > 10) html += `<div class="th-small th-muted">${esc(t('side_more', { n: g.list.length - 10 }))}</div>`;
+            if (g.list.length > shown) html += `<span class="th-sidemore th-small th-muted th-click" data-sidemore="${esc(g.key)}" role="button" tabindex="0">${esc(t('side_more', { n: g.list.length - shown }))} <i class="fa-solid fa-chevron-down"></i></span>`;
             html += '</div>';
         }
         html += '</div>';
@@ -1887,7 +1891,7 @@ function ensureWindow() {
     win.addEventListener('click', onWindowClick);
     win.addEventListener('change', onWindowChange);
     win.addEventListener('keydown', (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && (e.target?.dataset?.expand || e.target?.dataset?.logrow || e.target?.dataset?.sideopen || e.target?.dataset?.act?.startsWith('pane'))) { e.preventDefault(); e.target.click(); }
+        if ((e.key === 'Enter' || e.key === ' ') && (e.target?.dataset?.expand || e.target?.dataset?.logrow || e.target?.dataset?.sideopen !== undefined || e.target?.dataset?.sidemore !== undefined || e.target?.dataset?.act?.startsWith('pane'))) { e.preventDefault(); e.target.click(); }
         if (e.key === 'Escape') {
             if (state.paneMenu) { state.paneMenu = false; render(); win.querySelector('[data-act="pane"]')?.focus(); return; }
             closeWindow();
@@ -1927,6 +1931,7 @@ function openWindow() {
 
 function closeWindow() {
     state.open = false;
+    state.sideShow.clear();
     clearTimeout(logoTimer);
     logoTimer = null;
     clearTimeout(noseTimer);
@@ -2054,12 +2059,19 @@ async function copySummary() {
 }
 
 function onWindowClick(e) {
-    const el = e.target.closest('[data-act],[data-expand],[data-logrow],[data-sideopen]');
+    const el = e.target.closest('[data-act],[data-expand],[data-logrow],[data-sideopen],[data-sidemore]');
     if (state.paneMenu && !el?.dataset?.act?.startsWith('pane')) { state.paneMenu = false; render(); }
     if (!el) return;
     if (el.dataset.sideopen !== undefined) {
         const key = el.dataset.sideopen;
         if (state.sideOpen.has(key)) state.sideOpen.delete(key); else state.sideOpen.add(key);
+        state.sideShow.delete(key);
+        render();
+        return;
+    }
+    if (el.dataset.sidemore !== undefined) {
+        const key = el.dataset.sidemore;
+        state.sideShow.set(key, (state.sideShow.get(key) || SIDE_PAGE) + SIDE_PAGE);
         render();
         return;
     }
