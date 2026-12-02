@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.33';
+const VERSION = '0.5.34';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -489,6 +489,7 @@ function clearAllLogs() {
     } catch { /* ignore */ }
     state.prevPrompt.clear();
     state.log = [];
+    state.side = [];
     state.latest = null;
     state.estimate = null;
 }
