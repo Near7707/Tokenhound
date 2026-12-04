@@ -157,6 +157,9 @@
 .th-sidetile b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .th-sidemore { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding-bottom: 1px; border-bottom: 1px dashed color-mix(in srgb, var(--th-fg) 35%, transparent); cursor: pointer; }
 .th-sidemore i { font-size: 10px; }
+.th-subrow.th-sidemrow { border-radius: 4px; margin: 0 -4px; padding-left: 4px; padding-right: 4px; cursor: pointer; }
+.th-subrow.th-sidemrow.th-on { background: color-mix(in srgb, var(--th-fg) 7%, transparent); }
+.th-sidemodel { padding: 0 0 4px 8px; line-height: 1.4; word-break: break-all; }
 #th-window .th-sidemore { background: transparent !important; color: var(--th-muted) !important; border-radius: 0; box-shadow: none; }
 .th-sideest { color: #D98A1C; font-size: 11px; }
 .th-nowrap { white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
