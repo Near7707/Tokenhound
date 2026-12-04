@@ -5,7 +5,7 @@ import { STRINGS } from './i18n.js';
 import { houndSvg, houndPartSvg, houndNoseSvg, houseLayersSvg } from './sprites.js';
 
 const MODULE = 'tokenhound';
-const VERSION = '0.5.36';
+const VERSION = '0.5.37';
 const LOG_PREFIX = 'tokenhound:log:';
 const LOG_INDEX = 'tokenhound:index';
 const LOG_FORMAT = 1;
@@ -578,9 +578,27 @@ async function loadStExtensions() {
     try { stExt = await import('../../../extensions.js'); } catch { stExt = null; }
     // SillyTavern's own regex engine (already loaded by SillyTavern; read-only use).
     try { stRegex = await import('../../regex/engine.js'); } catch { stRegex = null; }
+    // Whether tool-call messages go into the prompt (read-only use).
+    try { stTools = (await import('../../../tool-calling.js'))?.ToolManager || null; } catch { stTools = null; }
 }
 
 let stRegex = null;
+let stTools = null;
+
+/** Does SillyTavern put tool-call messages into this prompt? (same check as its coreChat) */
+function toolsInPrompt() {
+    try {
+        if (typeof stTools?.isToolCallingSupported === 'function') return !!stTools.isToolCallingSupported();
+    } catch { /* fall through */ }
+    return ctx().mainApi === 'openai';
+}
+
+/** Text of attached files that SillyTavern puts in front of a message (only when already loaded). */
+function fileTextOf(m) {
+    const files = m?.extra?.files;
+    if (!Array.isArray(files) || !files.length) return '';
+    return files.map(f => (typeof f?.text === 'string' ? f.text : '')).filter(Boolean).join('\n\n');
+}
 
 /**
  * A chat message as SillyTavern puts it into the prompt: "prompt only" regex scripts applied
@@ -727,12 +745,16 @@ async function analyze(msgs, cur) {
     ext.sort((a, b) => b.tok - a.tok);
 
     // Chat history: walk back from the newest message until it stops matching.
-    const chat = Array.isArray(c.chat) ? c.chat : [];
+    // The chat as it was when the prompt was made (a streamed reply may already be added by now).
+    const chat = Array.isArray(cur?.snap) ? cur.snap : (Array.isArray(c.chat) ? c.chat : []);
     const core = []; // messages SillyTavern sends (not hidden), in order
+    const tools = new Set(); // tool-call messages: in the prompt, but not as their chat text
+    const useTools = toolsInPrompt();
     let hidden = 0;
     for (let i = 0; i < chat.length; i++) {
         if (!chat[i]) continue;
-        if (chat[i].is_system) { if (String(chat[i].mes ?? '').trim()) hidden++; }
+        if (chat[i].is_system && useTools && Array.isArray(chat[i].extra?.tool_invocations)) { core.push(i); tools.add(i); }
+        else if (chat[i].is_system) { if (String(chat[i].mes ?? '').trim()) hidden++; }
         else core.push(i);
     }
     // A swipe rewrites the last reply, so that message is not in the prompt on purpose.
@@ -741,12 +763,17 @@ async function analyze(msgs, cur) {
     const tail = cur?.type === 'continue' ? 2 : 1;
     const visible = [];
     const promptText = new Map();
+    const fileText = new Map();
     core.forEach((i, idx) => {
-        if (!String(chat[i].mes ?? '').trim()) return;
+        if (tools.has(i)) return; // counts for depth only
+        const files = fileTextOf(chat[i]);
+        if (!String(chat[i].mes ?? '').trim() && !files) return;
         let text = promptTextOf(chat[i], core.length - idx - tail);
         // SillyTavern fills the first message's macros ({{user}} etc.) on the way in.
         if (i === 0 && text.includes('{{')) { try { text = String(c.substituteParams?.(text) ?? text); } catch { /* keep */ } }
-        if (!text.trim()) return; // regex removed all of it: nothing goes in
+        // Attached files go in front of the text, even when a regex emptied the text.
+        if (!text.trim()) { if (!files) return; text = files; }
+        else if (files) fileText.set(i, files);
         promptText.set(i, text);
         visible.push(i);
     });
@@ -772,7 +799,7 @@ async function analyze(msgs, cur) {
             misses = 0;
             histStart = Math.min(histStart, at.msg);
             if (texts.length > 1) usedMsgs.add(at.msg);
-            else histTokSum += await count(text);
+            else histTokSum += await count(fileText.has(visible[j]) ? fileText.get(visible[j]) + '\n\n' + text : text);
         } else {
             misses++;
             if (misses >= (inc ? 3 : 6)) break;
@@ -1168,6 +1195,12 @@ function takePrompt(msgs, dryRun) {
     const cur = state.current;
     if (!cur || cur.done || !!dryRun !== cur.est) return;
     cur.done = true;
+    // Copy the chat now: the counting runs later, and by then SillyTavern may have added the
+    // reply ("..." while streaming) or changed the last message (continue).
+    try {
+        const chat = ctx().chat;
+        if (Array.isArray(chat)) cur.snap = chat.map(m => (m ? { mes: m.mes, is_user: m.is_user, is_system: m.is_system, extra: m.extra } : null));
+    } catch { cur.snap = null; }
     if (!cur.est && settings.readUsage) {
         const pending = { rec: null, onRec: null };
         cur.usagePending = pending;
@@ -1190,8 +1223,12 @@ function onCombinePrompts(data) {
     takePrompt([{ role: 'prompt', text: data.prompt }], data.dryRun);
 }
 
+// Messages that arrive without a generation: slash commands (/sendas), image messages from
+// extensions, greetings. They must not be taken as the reply of a turn.
+const NOT_A_REPLY = ['quiet', 'command', 'extension', 'first_message'];
+
 function onMessageReceived(messageId, type) {
-    if (!settings.enabled || type === 'quiet') return;
+    if (!settings.enabled || NOT_A_REPLY.includes(type)) return;
     // The newest turn, even a hidden one: a reply can still come in after "stop".
     const rec = state.log[state.log.length - 1];
     if (rec && !rec.est && (rec.awaitingReply || (rec.void && !rec.out)) && Date.now() - rec.t < 30 * 60 * 1000) {
@@ -1260,6 +1297,7 @@ function onChatChanged() {
     state.paneMenu = false;
     state.estimate = null;
     state.current = null;
+    state.contFrom = null;
     state.pendingUsage = null;
     state.lastWi = [];
     closeCard();
